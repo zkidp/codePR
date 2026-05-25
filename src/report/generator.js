@@ -13,6 +13,7 @@ import { buildNarrative, buildProjectNarrative } from './narrative.js';
 import { inlineAssets } from './inline-assets.js';
 import { readCCTheme } from './cc-settings.js';
 import { mergeProjectArchitecture } from './mermaid-merger.js';
+import { buildProjectArchitecture } from './project-arch.js';
 import { t, setLang, detectLang, loadAllLocales } from '../i18n/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -138,6 +139,16 @@ export async function generateProjectReport(repo, opts = {}) {
          <div class="mermaid-svg"><div class="mermaid">${escMermaid(merged.mermaid)}</div></div>
        </div>`;
 
+  // Auto-discovered architecture from import graph (new in v0.4.2)
+  const audits = prdsForMerge.map(p => p.audit).filter(Boolean);
+  const autoArch = buildProjectArchitecture(repo, { groupBy: 'directory', maxNodes: 24, audits });
+  const autoArchHtml = autoArch.empty
+    ? ''
+    : `<div class="prd-body">
+         <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px">${t('report.architecture.legend_auto', { files: autoArch.summary.fileCount, groups: autoArch.summary.groupCount, by: t('report.architecture.by_directory') })}</p>
+         <div class="mermaid-svg"><div class="mermaid">${escMermaid(autoArch.mermaid)}</div></div>
+       </div>`;
+
   const template = readTpl('project.html');
   const styles = readTpl('styles.css');
   const chartScript = readTpl('project-charts.js');
@@ -163,6 +174,8 @@ export async function generateProjectReport(repo, opts = {}) {
     .replace('{{projectNarrative}}', buildProjectNarrativeHtml(narrative))
     .replace('{{archSectionTitle}}', t('report.section.architecture'))
     .replace('{{architectureHtml}}', architectureHtml)
+    .replace('{{autoArchSectionTitle}}', t('report.section.project_architecture'))
+    .replace('{{autoArchHtml}}', autoArchHtml)
     .replace('{{burnupSectionTitle}}', t('report.section.project_burnup'))
     .replace('{{cfdSectionTitle}}', t('report.section.cfd'))
     .replace('{{calibSectionTitle}}', t('report.section.calibration'))

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const IGNORE = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.nuxt', '.codepr', 'venv', '__pycache__', 'target', '.idea', '.vscode']);
+const IGNORE = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.nuxt', '.codepr', 'venv', '__pycache__', 'target', '.idea', '.vscode', 'coverage', '.nyc_output', '.cache']);
 
 export function walkSource(repo, opts = {}) {
   const exts = opts.exts || ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.rb', '.cs', '.php', '.prisma', '.sql'];

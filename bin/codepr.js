@@ -45,6 +45,7 @@ async function main() {
     case 'seed-real': return seedRealCmd();
     case 'snapshot': return snapshotCmd(rest);
     case 'diff':     return diffCmd(rest);
+    case 'arch':     return archCmd(rest);
     case 'help':
     case undefined:   return helpCmd();
     default:
@@ -316,6 +317,32 @@ async function diffCmd(args) {
 
 function signed(n) { return (n > 0 ? '+' : '') + n; }
 
+async function archCmd(args) {
+  const { buildProjectArchitecture } = await import('../src/report/project-arch.js');
+  const rootIdx = args.indexOf('--root');
+  const byIdx = args.indexOf('--by');
+  const maxIdx = args.indexOf('--max-nodes');
+  const outIdx = args.indexOf('--out');
+  const root = rootIdx >= 0 ? path.resolve(repo, args[rootIdx + 1]) : repo;
+  const groupBy = byIdx >= 0 ? args[byIdx + 1] : 'directory';
+  const maxNodes = maxIdx >= 0 ? parseInt(args[maxIdx + 1], 10) : 28;
+  const includeExternal = args.includes('--include-external');
+  const result = buildProjectArchitecture(root, { groupBy, maxNodes, includeExternal });
+  if (result.empty) {
+    console.log(t('cli.arch.empty'));
+    return;
+  }
+  if (outIdx >= 0) {
+    const outPath = path.resolve(repo, args[outIdx + 1]);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, result.mermaid);
+    console.log(t('cli.arch.wrote', { file: outPath }));
+  } else {
+    console.log(result.mermaid);
+  }
+  console.error(t('cli.arch.summary', { files: result.summary.fileCount, edges: result.summary.edgeCount, groups: result.summary.groupCount }));
+}
+
 function helpCmd() {
   console.log(`${t('cli.help.title')}
 
@@ -338,6 +365,7 @@ ${t('cli.help.usage')}:
   codeforesight seed-real             ${t('cli.help.seed_real')}
   codeforesight snapshot list|now     列出 / 立刻归档项目状态快照
   codeforesight diff <ts1> <ts2>      对比两份快照
+  codeforesight arch [opts]           自动扫描代码生成项目架构 Mermaid 图
 
 Aliases: codeforesight | cf | codepr      Add --lang en|zh to override locale.
 `);
