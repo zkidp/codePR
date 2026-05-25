@@ -47,7 +47,9 @@ export async function generateReqReport(repo, reqId, opts = {}) {
   const audit = auditRequirement(prd, repo);
   const burnup = reqBurnup(repo, reqId);
   const narrative = await buildNarrative(r, prd, audit, repo, opts);
-  const inline = await inlineAssets(repo, opts);
+  // Per-req report only needs Mermaid if the PRD has mermaid blocks.
+  const hasMermaid = (prd.mermaid?.length || 0) > 0;
+  const inline = await inlineAssets(repo, { ...opts, hasMermaid });
 
   const template = readTpl('req.html');
   const styles = readTpl('styles.css');
@@ -121,7 +123,10 @@ export async function generateProjectReport(repo, opts = {}) {
   };
 
   const narrative = await buildProjectNarrative(reqs, summary, repo, opts);
-  const inline = await inlineAssets(repo, opts);
+  // Project report virtually always renders a Mermaid diagram (auto-arch +
+  // merged + per-PRD blocks). Keep mermaid always-on for the project flavor;
+  // the size optimization mainly benefits per-req reports.
+  const inline = await inlineAssets(repo, { ...opts, hasMermaid: true });
 
   // 合并所有 PRD 的 flowchart 为项目大图
   const prdsForMerge = reqs.map(r => {

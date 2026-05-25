@@ -1,0 +1,41 @@
+flowchart LR
+  group_modules["modules<br/><small>428 files</small>"]
+  group_app__use_page_wrapper_["app/&#40;use-page-wrapper&#41;<br/><small>114 files</small>"]
+  group_components["components<br/><small>105 files</small>"]
+  group_playwright["playwright<br/><small>77 files</small>"]
+  group_app_api["app/api<br/><small>45 files</small>"]
+  group_pages["pages<br/><small>43 files</small>"]
+  group_lib["lib<br/><small>19 files</small>"]
+  group_app["app<br/><small>15 files</small>"]
+  group__root_["&#40;root&#41;<br/><small>12 files</small>"]
+  group_app__booking_page_wrapper_["app/&#40;booking-page-wrapper&#41;<br/><small>10 files</small>"]
+  group___["..<br/><small>10 files</small>"]
+  group_server["server<br/><small>8 files</small>"]
+  group_lib_hooks["lib/hooks<br/><small>7 files</small>"]
+  group_app__trpc["app/_trpc<br/><small>5 files</small>"]
+  group_lib_daily_webhook["lib/daily-webhook<br/><small>5 files</small>"]
+  group_lib_apps["lib/apps<br/><small>4 files</small>"]
+  group_scripts["scripts<br/><small>4 files</small>"]
+  group_app_cache["app/cache<br/><small>3 files</small>"]
+  group_lib_video["lib/video<br/><small>3 files</small>"]
+  group_app_icons["app/icons<br/><small>2 files</small>"]
+  group_app_reschedule["app/reschedule<br/><small>2 files</small>"]
+  group_lib_core["lib/core<br/><small>2 files</small>"]
+  group_lib_pages["lib/pages<br/><small>2 files</small>"]
+  group_lib_types["lib/types<br/><small>2 files</small>"]
+  group_misc["Other &#40;9 groups&#41;<br/><small>9 files</small>"]
+  group_app_icons --> group___
+  group_app --> group_misc
+  group_components -->|2| group___
+  group_components -->|3| group_modules
+  group_components --> group_lib
+  group_lib_apps -->|2| group_modules
+  group_modules -->|5| group_components
+  group_modules -->|6| group___
+  group_pages --> group_misc
+  group_pages --> group_lib_pages
+  group_playwright --> group___
+  group_playwright -->|2| group_server
+  classDef mm-ok fill:#1c4d2c,stroke:#56d364,color:#fff;
+  classDef mm-missing fill:#4d1c22,stroke:#f85149,color:#fff;
+  classDef mm-deviation fill:#4d3a1c,stroke:#d29922,color:#fff;

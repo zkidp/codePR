@@ -218,5 +218,13 @@ function renderMermaid(groups, edges, stateMap, groupBy) {
 }
 
 function escapeLabel(s) {
-  return String(s).replace(/["[\]{}()|]/g, ' ').trim();
+  // Strip characters that break Mermaid label parsing.
+  // Keep parentheses + brackets as-is when possible by entity-escaping; if that
+  // leaves Mermaid confused, fall back to brackets-only replacement.
+  return String(s)
+    .replace(/"/g, '\'')
+    .replace(/[[\]{}|]/g, ' ')
+    .replace(/\(/g, '&#40;')
+    .replace(/\)/g, '&#41;')
+    .trim();
 }

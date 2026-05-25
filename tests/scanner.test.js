@@ -77,6 +77,46 @@ export class AuthController {
     const routes = scanRoutes(repo);
     expect(routes.filter(r => r.path === '/x').length).toBe(1);
   });
+
+  it('finds Next.js App Router routes (export function POST form)', () => {
+    writeFile(repo, 'app/api/users/route.ts', `
+import type { NextRequest } from 'next/server';
+
+export async function GET(req: NextRequest) { return new Response('ok'); }
+export async function POST(req: NextRequest) { return new Response('ok'); }
+`);
+    const routes = scanRoutes(repo);
+    const matches = routes.filter(r => r.path === '/api/users');
+    expect(matches.map(r => r.method).sort()).toEqual(['GET', 'POST']);
+    expect(matches.every(r => r.lang === 'next-app-router')).toBe(true);
+  });
+
+  it('finds Next.js App Router routes (export const POST = ... form)', () => {
+    writeFile(repo, 'app/api/auth/signup/route.ts', `
+const handler = () => new Response('ok');
+export const POST = handler;
+export const GET = (req) => new Response('ok');
+`);
+    const routes = scanRoutes(repo);
+    const paths = routes.map(r => `${r.method} ${r.path}`);
+    expect(paths).toContain('POST /api/auth/signup');
+    expect(paths).toContain('GET /api/auth/signup');
+  });
+
+  it('strips Next.js App Router route groups (group) from path', () => {
+    writeFile(repo, 'app/(dashboard)/api/items/route.ts',
+      `export async function GET() {}`);
+    const routes = scanRoutes(repo);
+    expect(routes.find(r => r.path === '/api/items')).toBeDefined();
+  });
+
+  it('finds Next.js Pages Router api endpoints (pages/api/...)', () => {
+    writeFile(repo, 'pages/api/hello.ts', `
+export default async function handler(req, res) { res.json({ ok: true }); }
+`);
+    const routes = scanRoutes(repo);
+    expect(routes.find(r => r.path === '/api/hello' && r.lang === 'next-pages-api')).toBeDefined();
+  });
 });
 
 describe('diffRoutes', () => {
