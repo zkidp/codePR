@@ -191,11 +191,153 @@ backwards compatibility).
 
 ## Architecture
 
+### High-level flow
+
+```mermaid
+flowchart TB
+  User([👤 Developer in Claude Code])
+
+  subgraph Entry["🔌 Plugin entry points"]
+    direction LR
+    Slash["Slash commands<br/>/req /audit /report /progress ..."]
+    Hooks["Lifecycle hooks<br/>SessionStart · UserPromptSubmit<br/>PostToolUse · Stop"]
+    Skills["Proactive skills × 4<br/>estimate-first · audit-gap<br/>status-report · calibrate-check"]
+    Statusline["Statusline"]
+  end
+
+  CLI["bin/codepr.js<br/>unified CLI core<br/>(codeforesight · cf · codepr)"]
+
+  subgraph Logic["⚙️ Business logic — src/"]
+    direction TB
+    Parser["prd-parser<br/>frontmatter + mermaid + acceptance"]
+    Estimator["estimator/<br/>3 layers: rules + history-KNN + AI<br/>+ Voyage/OpenAI embeddings"]
+    Scanner["scanner/<br/>routes · handlers · hooks · db · diff<br/>7+ frameworks"]
+    Charts["charts/timeseries<br/>burnup · CFD · gantt · calibration"]
+    Report["report/<br/>generator · snapshots · mermaid-merger<br/>inline-assets · narrative · minimal-md"]
+    I18n["i18n/<br/>zh + en, ~200 keys each"]
+  end
+
+  subgraph Store["📂 .codepr/ — local data layer"]
+    direction LR
+    Reqs[("requirements.json")]
+    Events[("events.jsonl")]
+    History[("history.jsonl")]
+    Snaps[("snapshots/<ISO>/")]
+    Cache[("cache/<br/>assets · narratives · embeddings")]
+  end
+
+  subgraph Out["📤 Human-facing outputs"]
+    direction LR
+    Dash["Live Dashboard<br/>localhost:7878<br/>SSE + fs.watch"]
+    HTML["Self-contained HTML reports<br/>zero external deps, offline"]
+    StatusOut["Statusline string<br/>📋 req-12 [████░░] 64% · 12.3k tok"]
+  end
+
+  User --> Slash
+  User --> Hooks
+  User -. matches intent .-> Skills
+
+  Slash --> CLI
+  Hooks --> CLI
+  Skills -. suggests .-> CLI
+  Statusline --> CLI
+
+  CLI --> Parser
+  CLI --> Estimator
+  CLI --> Scanner
+  CLI --> Charts
+  CLI --> Report
+  CLI --> I18n
+
+  Parser --> Estimator
+  Parser --> Scanner
+  Scanner --> Report
+  Charts --> Report
+
+  Logic --> Store
+  Store -. fs.watch + SSE push .-> Dash
+  Report --> HTML
+  Statusline --> StatusOut
+```
+
+Three things to notice:
+1. **Skills are proactive** (dashed arrow): they're invoked by Claude when user intent matches, not by explicit command. Slash commands and hooks are explicit.
+2. **All paths converge on `bin/codepr.js`** — every operation is auditable as a CLI invocation. No magic.
+3. **Outputs flow from store** — once data is in `.codepr/`, the dashboard updates live via `fs.watch` + SSE, and reports are regenerated on demand. The store is the source of truth.
+
+### Plug-in surface for AI clients (Claude Code today, more later)
+
+```mermaid
+flowchart LR
+  CC([Claude Code]) -->|hooks + slash + statusline| Plugin
+  CC -. intent matches .-> Sk[Skill]
+  Sk -.-> Plugin
+  Plugin[codeForesight plugin] --> Bin[bin/codepr.js]
+
+  Future["🚧 v0.6+: MCP server<br/>(Claude Desktop, Cursor, Windsurf, ...)"]:::future
+  Future -.-> Bin
+
+  classDef future fill:transparent,stroke:#8b949e,stroke-dasharray:5 5,color:#8b949e
+```
+
+CC integration is the focus through v0.5. An MCP server (v0.6+) will expose the same `bin/codepr.js` to other AI clients with zero business-logic duplication.
+
+### Data lifecycle for one requirement
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant CC as Claude Code
+  participant H as Hooks
+  participant CLI as bin/codepr.js
+  participant E as Estimator
+  participant S as Scanner
+  participant FS as .codepr/
+  participant D as Dashboard
+
+  U->>CC: writes docs/prd/001.md
+  U->>CC: /req add docs/prd/001.md
+  CC->>CLI: req add ...
+  CLI->>E: estimate (rules + history + AI)
+  E-->>CLI: token + hour range
+  CLI->>FS: write requirements.json
+
+  Note over U,CC: User starts building
+
+  loop each tool call
+    CC->>H: PostToolUse
+    H->>CLI: increment actual.tokens
+    CLI->>FS: append events.jsonl
+    FS-->>D: fs.watch → SSE push
+    D-->>U: live burnup update
+  end
+
+  U->>CC: /audit req-001
+  CC->>CLI: audit
+  CLI->>S: scan routes/handlers/...
+  S-->>CLI: matched / missing / deviation
+  CLI-->>U: terminal summary + colored architecture in dashboard
+
+  Note over U: All acceptance items checked
+
+  CC->>H: Stop
+  H->>CLI: detect done
+  CLI->>FS: append history.jsonl
+  CLI->>FS: snapshot .codepr/snapshots/<ts>/
+```
+
+### File structure
+
 ```
 codeForesight/
 ├── .claude-plugin/plugin.json
 ├── commands/                     # 7 slash commands
 ├── hooks/                        # SessionStart, UserPromptSubmit, PostToolUse, Stop
+├── skills/                       # 4 proactive skills
+│   ├── estimate-first/SKILL.md
+│   ├── audit-gap/SKILL.md
+│   ├── status-report/SKILL.md
+│   └── calibrate-check/SKILL.md
 ├── src/
 │   ├── store.js                  # .codepr/{requirements,events,history,config}
 │   ├── prd-parser.js             # markdown + frontmatter + mermaid + acceptance
@@ -203,19 +345,22 @@ codeForesight/
 │   ├── estimator/                # rules, history (KNN), ai, combine, embeddings
 │   ├── scanner/                  # routes, handlers, hooks, db, diff (7 frameworks)
 │   ├── charts/                   # timeseries aggregation for all 5 charts
-│   ├── report/                   # generator, snapshots, mermaid-merger, cc-settings
-│   ├── i18n/                     # zh + en locales
-│   └── dashboard/                # http server + single-page UI
+│   ├── report/                   # generator, snapshots, mermaid-merger, cc-settings, ...
+│   ├── i18n/                     # zh + en locales (~200 keys each)
+│   └── dashboard/                # http server + SSE + single-page UI
 ├── statusline.js
 ├── bin/codepr.js                 # CLI entrypoint
+├── tests/                        # vitest unit + integration suite (105+ tests)
 └── docs/
+    ├── ARCHITECTURE.md           # deeper module-level diagrams
     ├── PROGRESS.md               # what's been built, version-by-version
     ├── ROADMAP.md                # what's next
     └── prd/                      # sample PRDs (codeForesight's own milestones)
 ```
 
 Data lives at `<repo>/.codepr/` in your target project — JSONL / JSON
-only, no database.
+only, no database. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for
+deeper module-level diagrams.
 
 ## Privacy & cost
 
