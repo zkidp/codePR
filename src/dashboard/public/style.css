@@ -78,6 +78,7 @@ header {
 .topnav .navtab:hover { color: var(--text); }
 
 main { display: grid; grid-template-columns: 320px 1fr; height: calc(100vh - 90px); }
+[hidden] { display: none !important; }
 section.overview-view { padding: 20px 24px; height: calc(100vh - 90px); overflow-y: auto; }
 
 .chart-card {
