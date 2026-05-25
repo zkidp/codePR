@@ -89,6 +89,36 @@ Contents:
 6. Code snippets from implemented handlers (syntax-highlighted)
 7. Project-level: cross-PRD merged architecture + CFD + Gantt + calibration scatter
 
+## Demo
+
+<video src="docs/demo.webm" controls width="800" loop muted autoplay>
+  Your browser doesn't render WebM inline.
+  <a href="docs/demo.webm">Download the 25-second demo</a>.
+</video>
+
+25-second walkthrough: open dashboard → click a requirement → see its
+Design ↔ Reality audit → switch to Overview (4 live charts) → toggle
+language and theme → open the self-contained HTML report.
+
+## Screenshots
+
+| Live dashboard — Overview (dark · zh) | Live dashboard — Overview (light · en) |
+|---|---|
+| ![Dashboard dark](docs/screenshots/01-dashboard-overview-dark.png) | ![Dashboard light](docs/screenshots/02-dashboard-overview-light-en.png) |
+
+| Per-requirement Design ↔ Reality audit | HTML report — single requirement |
+|---|---|
+| ![Audit detail](docs/screenshots/03-dashboard-req-detail-audit.png) | ![Report single](docs/screenshots/04-report-single-req.png) |
+
+| HTML report — project summary + AI narrative | HTML report — project Burnup with estimate envelope |
+|---|---|
+| ![Report project](docs/screenshots/06-report-project.png) | ![Report burnup](docs/screenshots/07-report-project-burnup.png) |
+
+All dashboard views support live language (中 / EN) and theme (🌙 / ☀️) toggle
+in the top-right; theme follows your Claude Code `~/.claude/settings.json` by
+default. HTML reports are **self-contained single-file**: drop them into a
+PR comment, email, wiki, or open offline — zero external `src=` deps.
+
 ## Quick start
 
 ```sh
@@ -374,9 +404,17 @@ deeper module-level diagrams.
 
 ## Status
 
-**v0.4 — feature complete.** See [docs/PROGRESS.md](docs/PROGRESS.md) for
-the detailed changelog and [docs/ROADMAP.md](docs/ROADMAP.md) for what's
-next (real-world validation, Marketplace listing, multi-CLI support).
+**v0.5 — hardened + Marketplace-ready.** Adds live SSE dashboard,
+4 proactive AI skills, auto-discovered project architecture, 168 tests
+(unit + integration + Playwright e2e), GitHub Actions CI on Node 18+20
+× Linux+Windows, and external validation on [Cal.com](docs/EXTERNAL-VALIDATION/cal-com.md)
+(~30k stars, 936-file `apps/web` scanned in 214ms with 100% audit hit
+after fixing 2 real scanner bugs uncovered by the exercise).
+
+Per-requirement HTML reports dropped from ~3.9MB to ~330KB when the PRD
+has no Mermaid blocks (-92%); reports with Mermaid stay self-contained
+at ~3.9MB. Detailed changelog: [CHANGELOG.md](CHANGELOG.md). Roadmap:
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
 The project dogfoods itself — `codeforesight seed-real` populates the
 repo with codeForesight's own development milestones as requirements, so

@@ -1,0 +1,97 @@
+{
+  "name": "codeforesight",
+  "displayName": "codeForesight",
+  "version": "0.5.0",
+  "tagline": "Foresight for AI-driven development",
+  "description": "PRD-driven progress board with up-front token/effort estimation, design↔implementation diff, live SSE dashboard, self-contained HTML reports, and proactive AI skills.",
+  "longDescription": "## Why codeForesight\n\nMost Claude Code companion tools (ccusage, codeburn, TokenTracker, …) look **backwards** at the tokens you've already spent. **codeForesight looks forwards**: for every new PRD, get a token + hours range *before* development; as work progresses, see live attribution to the right requirement; when finished, compare what was actually built against what was designed.\n\n## Three core capabilities\n\n**1. Up-front estimation (3-layer engine)**\nRules (file/keyword signals) + History KNN (cosine via Voyage/OpenAI embeddings or Jaccard fallback) + AI range (Claude Haiku). Each layer is shown separately; weighted min/max fusion produces a conservative band. Calibration scatter updates as requirements complete.\n\n**2. Design ↔ Reality diff**\nPRDs declare expected components in YAML frontmatter (`expects.routes`, `expects.handlers`, `expects.hooks`, `expects.db_models`). Scanner greps the actual codebase (Express, NestJS, Spring, Flask, Django, Rails, Fastify, Next.js App Router + Pages Router, Prisma, TypeORM, Sequelize, SQLAlchemy, Mongoose) and tells you exactly what's missing, matched, or deviated. Mermaid diagrams in PRDs get nodes colored by status.\n\n**3. Self-contained HTML reports**\n`codeforesight report --all` produces a single offline-capable HTML file (330KB-3.9MB depending on whether PRDs include Mermaid). Zero external `src=` dependencies. Contents: status summary · AI narrative · PRD with rendered Mermaid · audit tables · burnup chart · code snippets · cross-PRD merged architecture · auto-discovered import graph.\n\n## What's in the box\n\n- **7 slash commands**: `/req` (CRUD), `/estimate`, `/audit`, `/scaffold`, `/sync`, `/progress`, `/report`\n- **4 proactive skills**: `estimate-first`, `audit-gap`, `status-report`, `calibrate-check` — Claude invokes them based on user intent\n- **4 hooks**: `SessionStart`, `UserPromptSubmit`, `PostToolUse`, `Stop` (auto-attributes tokens; archives snapshots on completion)\n- **Live SSE dashboard** at `localhost:7878` — `fs.watch` pushes updates within ~120ms of any hook write\n- **5 charts**: project burnup with estimate envelope · single-req burnup · calibration scatter · cumulative flow diagram · Gantt-lite timeline\n- **Auto-architecture**: scans the target project's import graph, builds a Mermaid flowchart grouped by directory or framework role\n- **Snapshots + diff**: every `done` transition archives state; `codeforesight diff <ts1> <ts2>` shows structured changes\n- **i18n**: Chinese (zh) + English (en) throughout, ~200 keys each, browser-side toggle\n- **Theme**: follows Claude Code (`~/.claude/settings.json`), dark + light, browser-side toggle\n\n## CLI aliases\n\nInvokable as `codeforesight`, `cf`, or `codepr` (kept for backwards compatibility).\n\n## Privacy & cost\n\nAll data lives at `<repo>/.codepr/` (JSONL + JSON, no database). AI features are opt-in via env vars: `ANTHROPIC_API_KEY` (estimation + narrative), `VOYAGE_API_KEY` or `OPENAI_API_KEY` (semantic similarity for history). No telemetry, no phone-home.\n\n## Validated on\n\nDogfooded on codeForesight itself (7 PRDs tracking its own development) + external validation on [Cal.com](https://github.com/calcom/cal.com) (~30k stars, ~150k LoC monorepo, 936-file `apps/web` scanned in 214ms with 100% audit hit on the signup-flow test PRD).",
+  "author": {
+    "name": "zkidp",
+    "url": "https://github.com/zkidp"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zkidp/codeForesight.git"
+  },
+  "homepage": "https://github.com/zkidp/codeForesight",
+  "bugs": {
+    "url": "https://github.com/zkidp/codeForesight/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "ai-coding",
+    "ai-assistant",
+    "token-tracking",
+    "token-estimation",
+    "project-management",
+    "requirements",
+    "prd",
+    "burnup",
+    "burndown",
+    "gantt",
+    "html-reports",
+    "self-contained",
+    "offline",
+    "i18n",
+    "mermaid",
+    "dashboard",
+    "sse",
+    "real-time",
+    "design-vs-reality",
+    "code-scanner",
+    "architecture-diagram"
+  ],
+  "categories": ["productivity", "project-management", "visualization", "estimation"],
+  "icon": "📋",
+  "screenshots": [
+    {
+      "src": "docs/screenshots/01-dashboard-overview-dark.png",
+      "caption": "Live dashboard — Overview tab with 4 project charts (burnup, CFD, calibration scatter, Gantt) following the CC dark theme"
+    },
+    {
+      "src": "docs/screenshots/02-dashboard-overview-light-en.png",
+      "caption": "Same dashboard in English + light theme (browser-side toggle, no reload)"
+    },
+    {
+      "src": "docs/screenshots/03-dashboard-req-detail-audit.png",
+      "caption": "Per-requirement Design ↔ Reality audit: matched / missing / deviation counts + colored architecture diagram"
+    },
+    {
+      "src": "docs/screenshots/04-report-single-req.png",
+      "caption": "Self-contained HTML report — single requirement header with status, estimate band, and AI narrative"
+    },
+    {
+      "src": "docs/screenshots/05-report-single-req-audit.png",
+      "caption": "Same HTML report — audit tables + token burnup chart + code snippet excerpts"
+    },
+    {
+      "src": "docs/screenshots/06-report-project.png",
+      "caption": "Project-level HTML report — header summary + AI-generated overview / risks / next-steps narrative"
+    },
+    {
+      "src": "docs/screenshots/07-report-project-burnup.png",
+      "caption": "Project burnup chart in the report — scope envelope band visualizes scope growth (vs. burndown which hides it)"
+    }
+  ],
+  "requires": {
+    "node": ">=18",
+    "claudeCode": ">=1.0.0"
+  },
+  "config": {
+    "envVars": [
+      { "name": "ANTHROPIC_API_KEY", "required": false, "description": "Enables AI estimation layer and AI narratives in reports" },
+      { "name": "VOYAGE_API_KEY", "required": false, "description": "Enables semantic embedding similarity for history calibration (preferred over OpenAI)" },
+      { "name": "OPENAI_API_KEY", "required": false, "description": "Fallback embedding provider when VOYAGE_API_KEY not set" },
+      { "name": "CODEFORESIGHT_LANG", "required": false, "description": "Override language detection: en | zh (default zh, falls back to system LANG)" },
+      { "name": "CODEPR_PORT", "required": false, "description": "Dashboard port (default 7878)" }
+    ]
+  },
+  "links": {
+    "documentation": "https://github.com/zkidp/codeForesight#readme",
+    "architecture": "https://github.com/zkidp/codeForesight/blob/main/docs/ARCHITECTURE.md",
+    "changelog": "https://github.com/zkidp/codeForesight/blob/main/CHANGELOG.md",
+    "externalValidation": "https://github.com/zkidp/codeForesight/blob/main/docs/EXTERNAL-VALIDATION/cal-com.md"
+  }
+}
